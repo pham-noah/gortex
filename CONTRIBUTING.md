@@ -123,38 +123,20 @@ go test -bench=. -benchmem ./internal/query/
 go test -bench=. -benchmem ./internal/graph/
 ```
 
-### What CI checks
+### What runs on a pull request
 
-Your PR has to get past all of these
-([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+There is no CI in this copy of the repository, so nothing is checked for you when you open a
+pull request. Run what the pipelines used to run, locally, before asking for review:
 
-- affected complete packages on PRs, and the full test suite on main/manual
-  runs, under `-race` with coverage on `ubuntu-24.04` and without `-race` on
-  `macos-latest` and `windows-latest`, as up to four jobs per OS
-  (macOS still race-checks the indexer's watcher tests). A batch of tests or a
-  package that fails while other tests share the runner is rerun once, whole
-  and alone; if every test passes then, the job passes and flags the failure
-  as flaky. A data race, a panic, a crash or a timeout is never rerun.
-- `go build` on each OS
-- a static Linux build (`netgo,osusergo,static_link`) verified to be
-  self-contained and smoke-tested inside `debian:11` and `alpine:3`
-- golangci-lint
-- builds with the ONNX and GoMLX embedding tags
-- benchmarks for the parser, query, and graph packages
+```bash
+go build ./...
+go test -race ./...
+golangci-lint run
+```
 
-See [CI test selection](docs/ci-testing.md) for full-suite fallbacks, the
-`ci:full` PR label, and the `CI_FULL_TESTS=true` repository rollback switch.
-CI/dependency changes and Dependabot PRs always run the full suite.
-
-On pull requests the macOS test partitions run only when the PR changes a
-macOS-sensitive path (darwin-specific or cgo Go files, `internal/platform`,
-path keys, the file watcher, daemon start and socket code, native sources,
-`go.mod`/`go.sum`, or the CI workflows and scripts) or carries the `ci:macos`
-label. The macOS build runs on every PR, and pushes to `main` always run the
-full macOS matrix. Other labels do not start CI work.
-
-Additional workflows cover security scanning, the install script, init smoke
-tests, and skill drift.
+Tests run per package; keep `-race` on. Benchmarks and the static Linux build
+(`CGO_ENABLED=0 go build -tags netgo,osusergo,static_link`) are worth running when your change
+touches the parser, the query planner or the graph.
 
 ## How to Contribute
 
